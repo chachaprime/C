@@ -39,8 +39,16 @@ class B2bRfqController extends Controller
             $this->ensureSupplier($business);
             $rows = B2bRfq::query()->whereIn('status', ['open', 'quoted']);
         }
-        return response()->json($rows->with(['buyer:id,name', 'items', 'quotes.supplier:id,name'])
-            ->latest()->paginate(min(max((int) $request->query('per_page', 20), 1), 50)));
+        $page = $rows->with(['buyer:id,name', 'items'])
+            ->latest()->paginate(min(max((int) $request->query('per_page', 20), 1), 50));
+        $page->getCollection()->transform(function (B2bRfq $rfq) use ($business): B2bRfq {
+            $isBuyer = (int) $rfq->buyer_business_id === (int) $business->id;
+            $rfq->setRelation('quotes', $rfq->quotes()
+                ->when(! $isBuyer, fn ($query) => $query->where('supplier_business_id', $business->id))
+                ->with('supplier:id,name')->get());
+            return $rfq;
+        });
+        return response()->json($page);
     }
 
     public function store(Request $request, Business $business): JsonResponse
