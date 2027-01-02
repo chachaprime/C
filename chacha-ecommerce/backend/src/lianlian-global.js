@@ -6,7 +6,7 @@ const SANDBOX_BASE = 'https://celer-api.LianLianpay-inc.com';
 const PRODUCTION_BASE = 'https://gpapi.lianlianpay.com';
 
 function readKey(fileEnv, inlineEnv) {
-  if (process.env[fileEnv]) return fs.readFileSync(process.env[fileEnv], 'utf8');
+  if (process.env[fileEnv] && fs.existsSync(process.env[fileEnv])) return fs.readFileSync(process.env[fileEnv], 'utf8');
   if (process.env[inlineEnv]) return process.env[inlineEnv].replace(/\\n/g, '\n');
   return null;
 }
