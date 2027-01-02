@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\\Feature\\Api;
+namespace Tests\Feature\Api;
 
-use App\\Models\\Business;
-use App\\Models\\Permission;
-use App\\Models\\Product;
-use App\\Models\\Role;
-use App\\Models\\User;
-use App\\Models\\Warehouse;
-use App\\Models\\WarehouseStock;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Tests\\TestCase;
+use App\Models\Business;
+use App\Models\Permission;
+use App\Models\Product;
+use App\Models\Role;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Models\WarehouseStock;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class WarehouseSerialRegistryApiTest extends TestCase
 {
