@@ -42,7 +42,11 @@ export default function ApplyPage(){
     const result=await apiRequest<{message:string}>("/franchise-applications",{method:"POST",body:JSON.stringify({proposed_name:form.proposed_name,legal_name:form.legal_name,registration_number:form.registration_number||null,country_id:Number(country),city_id:Number(city),contact_name:form.contact_name,email:sessionStorage.getItem("chacha_user")?JSON.parse(sessionStorage.getItem("chacha_user")||"{}").email||"": "",phone:form.phone,address:form.address,business_plan:form.business_plan||null})},token);
     setMessage(result.message);return;
    }
-   const result=await apiRequest<{application:{id:number};required_documents:string[]}>("/portal-applications",{method:"POST",body:JSON.stringify({portal_role:role,legal_name:form.legal_name,business_name:form.business_name||null,registration_number:form.registration_number||null,phone:form.phone,country_id:Number(country),city_id:Number(city),address:form.address,profile_data:{website:form.website||null,social_url:form.social_url||null,vehicle_type:form.vehicle_type||null}})},token);
+   const mine=await apiRequest<{applications:{id:number;portal_role:string;status:string}[]}>("/portal-applications/mine",{},token);
+   const existing=mine.applications.find(item=>item.portal_role===role&&["documents_pending","needs_information"].includes(item.status));
+   const result=existing
+    ? {application:{id:existing.id}}
+    : await apiRequest<{application:{id:number};required_documents:string[]}>("/portal-applications",{method:"POST",body:JSON.stringify({portal_role:role,legal_name:form.legal_name,business_name:form.business_name||null,registration_number:form.registration_number||null,phone:form.phone,country_id:Number(country),city_id:Number(city),address:form.address,profile_data:{website:form.website||null,social_url:form.social_url||null,vehicle_type:form.vehicle_type||null}})},token);
    for(const doc of docs){const file=uploads[doc.key];if(!file)throw new Error(`Please attach: ${doc.label}`);const data=new FormData();data.append("document_type",doc.key);data.append("file",file);await apiRequest(`/portal-applications/${result.application.id}/documents`,{method:"POST",body:data},token);}
    await apiRequest(`/portal-applications/${result.application.id}/submit`,{method:"POST"},token);
    setMessage("Your application and documents have been submitted for CHACHA review.");
