@@ -1,0 +1,171 @@
+name: CHACHA Autonomous Codex Development
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */12 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chacha-autonomous-codex
+  cancel-in-progress: false
+
+jobs:
+  generate_patch:
+    name: Select, implement and verify one task
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 45
+    outputs:
+      has_patch: ${{ steps.diff.outputs.has_patch }}
+    steps:
+      - name: Check Codex API credential
+        id: preflight
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [[ -z "$OPENAI_API_KEY" ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Add the OPENAI_API_KEY repository secret to enable autonomous coding."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out main
+        if: steps.preflight.outputs.ready == 'true'
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Skip if an AI pull request is already awaiting review
+        if: steps.preflight.outputs.ready == 'true'
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count="$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName --jq '[.[] | select(.headRefName | startswith("codex/"))] | length')"
+          echo "has_pending=$([[ "$count" -gt 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [[ "$count" -gt 0 ]]; then
+            echo "An autonomous Codex pull request is already open. Waiting for its review."
+          fi
+
+      - name: Set up PHP
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: composer:v2
+          coverage: none
+
+      - name: Install backend dependencies
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        working-directory: backend
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Set up Node
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package.json
+
+      - name: Install frontend dependencies
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        working-directory: frontend
+        run: npm install --no-audit --no-fund --no-package-lock
+
+      - name: Run Codex
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        id: codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: .github/codex/prompts/autonomous-task.md
+          output-file: codex-report.md
+          safety-strategy: drop-sudo
+          sandbox: workspace-write
+          effort: high
+
+      - name: Capture patch
+        if: steps.preflight.outputs.ready == 'true' && steps.pending.outputs.has_pending != 'true'
+        id: diff
+        run: |
+          if git diff --quiet && [[ -z "$(git ls-files --others --exclude-standard)" ]]; then
+            echo "has_patch=false" >> "$GITHUB_OUTPUT"
+            echo "Codex made no repository changes."
+            exit 0
+          fi
+          mkdir -p /tmp/chacha-codex
+          git diff --binary > /tmp/chacha-codex/change.patch
+          untracked="$(git ls-files --others --exclude-standard)"
+          if [[ -n "$untracked" ]]; then
+            git ls-files --others --exclude-standard -z | tar --null -T - -czf /tmp/chacha-codex/untracked.tar.gz
+          fi
+          cp codex-report.md /tmp/chacha-codex/codex-report.md 2>/dev/null || true
+          echo "has_patch=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload proposed changes
+        if: steps.diff.outputs.has_patch == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: chacha-codex-proposal
+          path: /tmp/chacha-codex/
+          if-no-files-found: error
+          retention-days: 5
+
+  open_pull_request:
+    name: Open review-only pull request
+    needs: generate_patch
+    if: needs.generate_patch.outputs.has_patch == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download proposed changes
+        uses: actions/download-artifact@v4
+        with:
+          name: chacha-codex-proposal
+          path: /tmp/chacha-codex
+
+      - name: Apply proposed changes
+        run: |
+          git apply --check /tmp/chacha-codex/change.patch
+          git apply /tmp/chacha-codex/change.patch
+          if [[ -f /tmp/chacha-codex/untracked.tar.gz ]]; then
+            tar -xzf /tmp/chacha-codex/untracked.tar.gz
+          fi
+          if [[ -f /tmp/chacha-codex/codex-report.md ]]; then
+            mkdir -p .github/codex/reports
+            cp /tmp/chacha-codex/codex-report.md ".github/codex/reports/run-${GITHUB_RUN_ID}.md"
+          fi
+
+      - name: Create proposal branch and pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="codex/implementation-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to propose."
+            exit 0
+          fi
+          git commit -m "chore: autonomous CHACHA implementation proposal"
+          git push origin "$branch"
+          gh pr create             --repo "$GITHUB_REPOSITORY"             --base main             --head "$branch"             --title "CHACHA: autonomous implementation proposal"             --body "Automated Codex proposal. Review the diff and CI results carefully. This PR is not merged or deployed automatically. Production deployment requires a separate manual approval."

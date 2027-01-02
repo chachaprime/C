@@ -1,0 +1,157 @@
+name: Backend tests
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-tests.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  laravel-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_sqlite, sqlite3, xml, curl, fileinfo
+          coverage: none
+
+      - name: Prepare Composer cache directory
+        run: mkdir -p bootstrap/cache
+
+      - name: Install locked Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare application environment
+        run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          touch database/testing.sqlite
+          printf 'APP_NAME=CHACHA\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=sqlite\nDB_DATABASE=database/testing.sqlite\nCACHE_STORE=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\n' > .env
+          php artisan key:generate --force
+
+      - name: Verify migrations on disposable SQLite database
+        run: php artisan migrate --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Verify CHACHA identity seeder on disposable SQLite database
+        run: php artisan db:seed --class=ChachaIdentitySeeder --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Verify global location reference seeder on disposable SQLite database
+        run: php artisan db:seed --class=WorldLocationSeeder --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Verify complete SQLite migration rollback
+        run: php artisan migrate:rollback --step=130 --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Verify SQLite migrations can be reapplied
+        run: php artisan migrate --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Re-verify CHACHA identity seeder after SQLite re-migration
+        run: php artisan db:seed --class=ChachaIdentitySeeder --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Re-verify global locations after SQLite re-migration
+        run: php artisan db:seed --class=WorldLocationSeeder --force
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+
+      - name: Run Laravel test suite
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: database/testing.sqlite
+        run: php artisan test
+
+  mysql-migrations:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: chacha_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_mysql, xml, curl, fileinfo
+          coverage: none
+
+      - name: Prepare Composer cache directory
+        run: mkdir -p bootstrap/cache
+
+      - name: Install locked Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare MySQL application environment
+        run: |
+          mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          printf 'APP_NAME=CHACHA\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\nDB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE=chacha_test\nDB_USERNAME=root\nDB_PASSWORD=root\nCACHE_STORE=array\nSESSION_DRIVER=array\nQUEUE_CONNECTION=sync\n' > .env
+          php artisan key:generate --force
+
+      - name: Verify all migrations on disposable MySQL 8.4 database
+        run: php artisan migrate --force
+
+      - name: Verify CHACHA identity seeder on disposable MySQL 8.4 database
+        run: php artisan db:seed --class=ChachaIdentitySeeder --force
+
+      - name: Verify global location reference seeder on disposable MySQL 8.4 database
+        run: php artisan db:seed --class=WorldLocationSeeder --force
+
+      - name: Verify complete MySQL migration rollback
+        run: php artisan migrate:rollback --step=130 --force
+
+      - name: Verify MySQL migrations can be reapplied
+        run: php artisan migrate --force
+
+      - name: Re-verify CHACHA identity seeder after MySQL re-migration
+        run: php artisan db:seed --class=ChachaIdentitySeeder --force
+
+      - name: Re-verify global locations after MySQL re-migration
+        run: php artisan db:seed --class=WorldLocationSeeder --force

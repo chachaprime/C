@@ -1,0 +1,31 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (Schema::hasTable('notifications')) {
+            return;
+        }
+
+        Schema::create('notifications', function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->string('type');
+            $table->morphs('notifiable');
+            $table->text('data');
+            $table->timestamp('read_at')->nullable()->index();
+            $table->timestamps();
+            $table->index(['notifiable_type', 'notifiable_id', 'created_at'], 'notifications_owner_created_idx');
+        });
+    }
+
+    public function down(): void
+    {
+        // The notifications table may be supplied by an existing Laravel schema;
+        // leave it intact so rolling back this feature cannot remove shared data.
+    }
+};
