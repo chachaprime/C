@@ -28,7 +28,7 @@ const csvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 
 app.use(express.static(path.join(__dirname, '../../frontend')));
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });
 app.use('/api/auth', authLimiter);
-const pool = mysql.createPool({ host: process.env.MYSQL_HOST || '127.0.0.1', port: +(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER, password: process.env.MYSQL_PASSWORD, database: process.env.MYSQL_DATABASE, waitForConnections: true, connectionLimit: 10, decimalNumbers: true });
+const pool = mysql.createPool({ host: process.env.MYSQL_HOST || '127.0.0.1', port: +(process.env.MYSQL_PORT || 3306), user: process.env.MYSQL_USER, password: process.env.MYSQL_PASSWORD, database: process.env.MYSQL_DATABASE, waitForConnections: true, connectionLimit: 10, decimalNumbers: true, allowPublicKeyRetrieval: true });
 const redis = createClient({ url: process.env.REDIS_URL || 'redis://127.0.0.1:6379' });
 redis.on('error', err => console.error('Redis error:', err.message));
 const mailer = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: +(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } });
