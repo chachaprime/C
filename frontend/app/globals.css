@@ -135,3 +135,6 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 .admin-record p{font-size:12px;color:#666;margin:0;overflow-wrap:anywhere}
 .review-reason-input{width:min(100%,420px);margin-top:8px}
 @media(max-width:600px){.admin-record{flex-direction:column}.admin-table-toolbar{align-items:stretch}.admin-table-toolbar input,.admin-table-toolbar select{width:100%}}
+
+.success-message{padding:12px 14px;border:1px solid #b9d9c2;border-radius:10px;background:#f2faf4;color:#245c34;font-size:13px;margin:14px 0}
+.admin-record-main input{padding:11px 13px;border:1px solid #ddd8ce;border-radius:10px;background:#fff;font:inherit;font-size:13px;max-width:100%}
