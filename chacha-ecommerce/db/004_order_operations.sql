@@ -1,5 +1,6 @@
 -- CHACHA order operations, audit timeline and shareable tracking links (MySQL 8+).
-ALTER TABLE orders ADD COLUMN IF NOT EXISTS public_tracking_token CHAR(48) NULL;
+-- This script is run once by the MySQL container on first database initialization.
+ALTER TABLE orders ADD COLUMN public_tracking_token CHAR(48) NULL;
 CREATE UNIQUE INDEX uq_orders_public_tracking_token ON orders(public_tracking_token);
 CREATE TABLE IF NOT EXISTS order_events (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
