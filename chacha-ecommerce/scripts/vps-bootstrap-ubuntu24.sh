@@ -117,7 +117,7 @@ PUB="$(cat "${TEMP_KEY}.pub")"
 grep -qxF "$PUB" /home/chacha-deploy/.ssh/authorized_keys || echo "$PUB" >> /home/chacha-deploy/.ssh/authorized_keys
 
 echo "[8/8] Starting CHACHA containers for the first time..."
-sudo -u chacha-deploy -H bash -lc 'cd /opt/chacha/repo/chacha-ecommerce && docker compose --env-file /etc/chacha/chacha.env config -q && docker compose --env-file /etc/chacha/chacha.env up -d --build'
+runuser -u chacha-deploy -- bash -lc 'cd /opt/chacha/repo/chacha-ecommerce && docker compose --env-file /etc/chacha/chacha.env config -q && docker compose --env-file /etc/chacha/chacha.env up -d --build'
 
 echo
 echo "Bootstrap finished. Current container status:"
