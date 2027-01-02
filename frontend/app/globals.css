@@ -91,3 +91,7 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 .doc-status{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .doc-status span{font-size:10px;color:#666;background:#f4f3ef;border-radius:999px;padding:7px 10px;text-transform:capitalize}
 @media(max-width:760px){.dashboard-links{grid-template-columns:1fr}.application-title{display:block}.application-title .status-pill{margin-top:4px}}
+
+.business-select{display:grid;gap:8px;max-width:420px;margin:20px 0;font-size:12px;font-weight:700;color:#555}
+.business-select select{padding:12px 14px;border:1px solid #d9d6ce;border-radius:10px;background:white}
+.module-data{white-space:pre-wrap;overflow:auto;max-height:520px;padding:18px;border-radius:12px;background:#191c20;color:#e6e8eb;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;margin-top:20px}
