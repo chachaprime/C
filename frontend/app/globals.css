@@ -138,3 +138,10 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 
 .success-message{padding:12px 14px;border:1px solid #b9d9c2;border-radius:10px;background:#f2faf4;color:#245c34;font-size:13px;margin:14px 0}
 .admin-record-main input{padding:11px 13px;border:1px solid #ddd8ce;border-radius:10px;background:#fff;font:inherit;font-size:13px;max-width:100%}
+
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.form-grid label,.module-panel>label,.receipt-line label{display:grid;gap:6px;font-size:13px;color:#5e5a52;margin:10px 0}
+.form-grid input,.form-grid select,.module-panel>label input,.module-panel>label textarea,.module-panel>label select,.receipt-line input{width:100%;padding:11px 12px;border:1px solid #ddd8ce;border-radius:10px;background:#fff;font:inherit;font-size:13px;color:#222}
+.receipt-line{border:1px solid #e8e3da;border-radius:12px;padding:14px;margin:12px 0}
+.receipt-line p{font-size:12px;color:#777}
+@media(max-width:620px){.form-grid{grid-template-columns:1fr}}
