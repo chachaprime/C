@@ -161,3 +161,24 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 .b2b-layout form input,.b2b-layout form textarea{width:100%;padding:11px 12px;border:1px solid #ddd8ce;border-radius:10px;background:#fff;font:inherit;font-size:13px}
 .b2b-layout .admin-record-main small{display:block;margin-top:5px;color:#777;font-size:11px}
 @media(max-width:760px){.b2b-layout{grid-template-columns:1fr}}
+
+.label-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}
+.label-toolbar input{flex:1;min-width:180px;padding:11px 12px;border:1px solid #ddd8ce;border-radius:10px}
+.label-toolbar span{font-size:13px;color:#6c665c}
+.label-product-list{display:grid;gap:9px}
+.label-product{display:grid;grid-template-columns:auto minmax(0,1fr) 90px;gap:14px;align-items:center;padding:14px;border:1px solid #e7e2d9;border-radius:12px;background:#fff}
+.label-product p,.label-product small{display:block;margin:4px 0;color:#777;font-size:12px}
+.label-product label{display:grid;gap:5px;font-size:12px;color:#777}
+.label-product label input{width:75px;padding:8px;border:1px solid #ddd8ce;border-radius:8px}
+.print-labels{margin-top:30px}
+.print-label-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.print-label{padding:14px;border:1px dashed #aaa;border-radius:8px;background:white;color:#111;break-inside:avoid}
+.print-label>strong{display:block;font-size:14px;margin-bottom:8px}
+.print-label-main{display:flex;gap:12px;align-items:center}
+.print-label-main img{width:88px;height:88px;object-fit:contain}
+.print-label-main div{display:grid;gap:5px;min-width:0}
+.print-label-main small{font-size:9px;color:#555}
+.print-label-main b{font-size:14px;overflow-wrap:anywhere}
+.barcode-img{display:block;width:100%;height:58px;object-fit:contain;margin-top:6px}
+@media(max-width:620px){.label-product{grid-template-columns:auto minmax(0,1fr)}.label-product>label{grid-column:2}}
+@media print{body *{visibility:hidden!important}.print-labels,.print-labels *{visibility:visible!important}.print-labels{position:absolute;left:0;top:0;width:100%;margin:0}.print-labels>.section-heading{display:none}.print-label-grid{grid-template-columns:repeat(2,1fr);gap:5mm}.print-label{border:1px solid #777;border-radius:0;padding:3mm;page-break-inside:avoid}.print-label-main img{width:22mm;height:22mm}.barcode-img{height:15mm}.topbar,.label-toolbar,.label-product-list,.business-select,.label-studio>.eyebrow,.label-studio>.section-heading,.label-studio>.section-copy{display:none!important}@page{size:A4;margin:10mm}}
