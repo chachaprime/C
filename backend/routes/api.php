@@ -86,6 +86,7 @@ use App\Http\Controllers\Api\DistributorNetworkController;
 use App\Http\Controllers\Api\DistributorSalesController;
 use App\Http\Controllers\Api\DistributorFinancialController;
 use App\Http\Controllers\Api\RetailerWholesaleController;
+use App\Http\Controllers\Api\B2bRfqController;
 use App\Http\Controllers\Api\DistributorSalesDeliveryController;
 use App\Http\Controllers\Api\DistributorSalesTargetController;
 use App\Http\Controllers\Api\FranchiseApplicationController;
@@ -472,6 +473,17 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/orders/{order}/dispatch', [DistributorSalesController::class, 'dispatch'])->middleware('business.permission:orders.manage');
             Route::post('/orders/{order}/cancel', [DistributorSalesController::class, 'cancel'])->middleware('business.permission:orders.manage');
             Route::put('/retailers/{retailer}/credit-facility', [DistributorSalesController::class, 'updateCredit'])->middleware('business.permission:retailers.manage');
+        });
+
+    Route::middleware(['auth:sanctum', 'business.member:business'])
+        ->prefix('businesses/{business}/b2b-rfqs')
+        ->group(function (): void {
+            Route::get('/', [B2bRfqController::class, 'index'])->middleware('business.permission:orders.view');
+            Route::post('/', [B2bRfqController::class, 'store'])->middleware('business.permission:orders.manage');
+            Route::get('/{rfq}', [B2bRfqController::class, 'show'])->middleware('business.permission:orders.view');
+            Route::post('/{rfq}/quotes', [B2bRfqController::class, 'submitQuote'])->middleware('business.permission:orders.manage');
+            Route::post('/{rfq}/messages', [B2bRfqController::class, 'message'])->middleware('business.permission:orders.manage');
+            Route::post('/{rfq}/quotes/{quote}/accept', [B2bRfqController::class, 'acceptQuote'])->middleware('business.permission:orders.manage');
         });
 
     Route::middleware(['auth:sanctum', 'business.member:business'])
