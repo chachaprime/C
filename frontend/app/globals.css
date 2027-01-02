@@ -110,3 +110,16 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 .application-decision textarea{width:100%;border:1px solid #ddd;border-radius:10px;padding:12px;font:inherit;font-weight:400}
 .pagination{display:flex;justify-content:center;align-items:center;gap:18px;padding:24px}
 @media(max-width:650px){.application-review-head,.review-doc{align-items:flex-start;flex-direction:column}.review-doc .top-actions{flex-wrap:wrap}}
+
+.access-layout{display:grid;grid-template-columns:minmax(190px,260px) 1fr;gap:22px;margin-top:24px}
+.access-roles,.access-permissions{border:1px solid #e7e2d9;border-radius:16px;padding:16px;background:#fff}
+.access-roles{display:grid;align-content:start;gap:6px}
+.access-roles .workspace-nav{display:grid;text-align:left;gap:4px}
+.access-roles small{font-size:10px;color:#777}
+.permission-module{border-top:1px solid #eee;padding:14px 0}
+.permission-module h3{font-size:14px;margin:0 0 8px;text-transform:capitalize}
+.permission-row{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid #f0eee9;cursor:pointer}
+.permission-row input{margin-top:3px}
+.permission-row span{display:grid;gap:4px}.permission-row strong{font-size:13px}.permission-row small{font-size:11px;color:#777}
+.success-message{background:#edf7f0;color:#23613b;padding:12px 14px;border-radius:10px;margin:12px 0}
+@media(max-width:700px){.access-layout{grid-template-columns:1fr}.access-roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
