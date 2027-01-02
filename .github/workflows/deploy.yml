@@ -66,7 +66,7 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_PRIVATE_KEY }}
-          port: ${{ secrets.VPS_PORT || '22' }}
+          port: ${{ vars.VPS_PORT || '22' }}
           command_timeout: 20m
           script: |
             bash /opt/chacha/repo/chacha-ecommerce/scripts/deploy-vps.sh
