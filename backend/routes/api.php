@@ -349,6 +349,8 @@ Route::prefix('v1')->group(function (): void {
         ->prefix('businesses/{business}/warehouses')
         ->group(function (): void {
             Route::get('/', [WarehouseController::class, 'index'])->middleware('business.permission:inventory.view');
+            Route::get('/serials', [WarehouseSerialController::class, 'index'])->middleware('business.permission:inventory.view');
+            Route::post('/serials/register-opening-stock', [WarehouseSerialController::class, 'registerOpeningStock'])->middleware('business.permission:inventory.manage');
             Route::get('/movements', [WarehouseController::class, 'movementReport'])->middleware('business.permission:inventory.view');
             Route::get('/locations', [WarehouseLocationController::class, 'index'])->middleware('business.permission:inventory.view');
             Route::post('/locations', [WarehouseLocationController::class, 'store'])->middleware('business.permission:inventory.manage');
