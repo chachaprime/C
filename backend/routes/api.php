@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\CustomerPaymentAttemptController;
 use App\Http\Controllers\Api\CustomerPaymentAttemptHistoryController;
 use App\Http\Controllers\Api\SellerOrderController;
 use App\Http\Controllers\Api\SellerProductController;
+use App\Http\Controllers\Api\ProductLabelController;
 use App\Http\Controllers\Api\SellerProductVariantController;
 use App\Http\Controllers\Api\SellerProductPriceTierController;
 use App\Http\Controllers\Api\SellerInventoryController;
@@ -575,6 +576,12 @@ Route::prefix('v1')->group(function (): void {
         ->group(function (): void {
             Route::get('/', [SellerInventoryController::class, 'index'])->middleware('business.permission:inventory.view');
             Route::post('/products/{product}/adjust', [SellerInventoryController::class, 'adjust'])->middleware('business.permission:inventory.manage');
+        });
+
+    Route::middleware(['auth:sanctum', 'business.member:business'])
+        ->prefix('businesses/{business}/labels')
+        ->group(function (): void {
+            Route::get('/products', [ProductLabelController::class, 'index'])->middleware('business.permission:inventory.view');
         });
 
     Route::middleware(['auth:sanctum', 'business.member:business'])
