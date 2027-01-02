@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\FactoryExportClearanceController;
 use App\Http\Controllers\Api\SellerWalletController;
 use App\Http\Controllers\Api\WarehouseController;
 use App\Http\Controllers\Api\WarehouseLocationController;
+use App\Http\Controllers\Api\WarehouseSerialController;
 use App\Http\Controllers\Api\DeliveryAssignmentController;
 use App\Http\Controllers\Api\RiderManagementController;
 use App\Http\Controllers\Api\DeliveryRateCardController;
