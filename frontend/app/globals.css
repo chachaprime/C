@@ -150,3 +150,14 @@ a.dashboard-link:hover{border-color:#b68a48;transform:translateY(-2px)}
 .proof-upload label{display:grid;gap:7px;font-size:13px;color:#625d54}
 .proof-upload input[type=file]{width:100%;padding:10px;border:1px dashed #cfc8bc;border-radius:10px;background:#faf9f6;font-size:12px}
 @media(max-width:620px){.proof-upload{grid-template-columns:1fr}}
+
+.b2b-layout{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.4fr);gap:22px;align-items:start;margin-top:22px}
+.b2b-layout .admin-record{width:100%;text-align:left;cursor:pointer;background:#fff}
+.b2b-layout .admin-record.selected{border-color:#9d835e;box-shadow:0 0 0 1px #9d835e}
+.b2b-layout .module-panel{min-width:0}
+.b2b-layout h3{margin:18px 0 10px;font-size:16px}
+.b2b-layout form{margin-top:18px;padding-top:14px;border-top:1px solid #e9e4db}
+.b2b-layout form>label{display:grid;gap:7px;margin:12px 0;font-size:13px}
+.b2b-layout form input,.b2b-layout form textarea{width:100%;padding:11px 12px;border:1px solid #ddd8ce;border-radius:10px;background:#fff;font:inherit;font-size:13px}
+.b2b-layout .admin-record-main small{display:block;margin-top:5px;color:#777;font-size:11px}
+@media(max-width:760px){.b2b-layout{grid-template-columns:1fr}}
