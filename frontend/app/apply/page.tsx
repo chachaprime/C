@@ -1,7 +1,7 @@
 "use client";
 import {FormEvent,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
+
 import {apiRequest,getSession} from "@/lib/api";
 import {getPortal} from "@/lib/portals";
 
@@ -21,7 +21,7 @@ const requiredDocs:Record<string,Doc[]>={
  b2b:[{key:"government_id",label:"Government ID"},{key:"business_license",label:"Business licence"}]
 };
 export default function ApplyPage(){
- const params=useSearchParams();const slug=params.get("portal")||"factory";const portal=getPortal(slug);
+ const [slug,setSlug]=useState("factory");useEffect(()=>{const value=new URLSearchParams(window.location.search).get("portal");if(value)setSlug(value);},[]);const portal=getPortal(slug);
  const role=roleMap[slug];const franchise=slug==="franchise";const docs=requiredDocs[slug]||[];
  const [countries,setCountries]=useState<Country[]>([]);const [cities,setCities]=useState<City[]>([]);
  const [country,setCountry]=useState("");const [city,setCity]=useState("");
