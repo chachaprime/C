@@ -1,0 +1,42 @@
+services:
+  app:
+    build: .
+    container_name: chacha-app
+    restart: unless-stopped
+    env_file: .env
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: ["./backend/public/uploads:/app/backend/public/uploads", "./secrets:/run/secrets:ro"]
+    depends_on: [mysql, redis]
+    networks: [chacha]
+  mysql:
+    image: mysql:8.4
+    container_name: chacha-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+      - ./db/002_product_variants_and_fulfilment.sql:/docker-entrypoint-initdb.d/002-product-variants.sql:ro
+      - ./db/003_product_editor_fields.sql:/docker-entrypoint-initdb.d/003-product-editor.sql:ro
+      - ./db/004_order_operations.sql:/docker-entrypoint-initdb.d/004-order-operations.sql:ro
+      - ./db/005_checkout_payments.sql:/docker-entrypoint-initdb.d/005-checkout-payments.sql:ro
+      - ./db/006_lianlian_only.sql:/docker-entrypoint-initdb.d/006-lianlian-only.sql:ro
+      - ./db/007_marketing_storefront.sql:/docker-entrypoint-initdb.d/007-marketing-storefront.sql:ro
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    networks: [chacha]
+  redis:
+    image: redis:7-alpine
+    container_name: chacha-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis_data:/data"]
+    networks: [chacha]
+volumes:
+  mysql_data:
+  redis_data:
+networks:
+  chacha:
