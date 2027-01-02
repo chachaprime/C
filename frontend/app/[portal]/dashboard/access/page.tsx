@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useState} from "react";import Link from "next/link";import {apiRequest,getSession} from "@/lib/api";
-type Permission={id:number;name:string;code:string;module:string;description?:string};type Role={id:number;name:string;code:string;is_system:boolean;permissions:Permission[]};
+type Permission={id:number;name:string;code:string;module:string;description?:string};type Role={id:number;name:string;code:string;description?:string|null;is_system:boolean;permissions:Permission[]};
 export default function AdminAccessPage(){const token=getSession();const [roles,setRoles]=useState<Role[]>([]);const [permissions,setPermissions]=useState<Permission[]>([]);const [selected,setSelected]=useState<number|null>(null);const [draft,setDraft]=useState<number[]>([]);const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [error,setError]=useState("");
 const load=useCallback(async()=>{if(!token){setError("Administrator sign-in required.");setLoading(false);return;}setLoading(true);try{const data=await apiRequest<{roles:Role[];permissions:Permission[]}>("/admin/access/roles-permissions",{},token);setRoles(data.roles);setPermissions(data.permissions);const current=data.roles[0];if(current){setSelected(current.id);setDraft(current.permissions.map(p=>p.id));}}catch(e){setError(e instanceof Error?e.message:"Could not load roles");}finally{setLoading(false);}},[token]);
 useEffect(()=>{load();},[load]);
