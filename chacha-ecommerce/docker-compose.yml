@@ -3,20 +3,53 @@ services:
     build: .
     container_name: chacha-app
     restart: unless-stopped
-    env_file: .env
-    ports: ["127.0.0.1:3000:3000"]
-    volumes: ["./backend/public/uploads:/app/backend/public/uploads", "./secrets:/run/secrets:ro"]
-    depends_on: [mysql, redis]
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3000}
+      APP_URL: ${APP_URL:-https://chachaprime.com}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in GitHub Actions environment}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in GitHub Actions environment}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in GitHub Actions environment}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in GitHub Actions environment}
+      REDIS_URL: redis://redis:6379
+      STORE_CURRENCY: ${STORE_CURRENCY:-USD}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@chachaprime.com}
+      OTP_TTL_MINUTES: ${OTP_TTL_MINUTES:-10}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      LIANLIAN_MODE: ${LIANLIAN_MODE:-sandbox}
+      LIANLIAN_MERCHANT_STATUS: ${LIANLIAN_MERCHANT_STATUS:-pending}
+      LIANLIAN_MERCHANT_ID: ${LIANLIAN_MERCHANT_ID:-}
+      LIANLIAN_MERCHANT_COUNTRY: ${LIANLIAN_MERCHANT_COUNTRY:-}
+      LIANLIAN_TIMEZONE: ${LIANLIAN_TIMEZONE:-Asia/Shanghai}
+      LIANLIAN_ACCEPT_VERSION: ${LIANLIAN_ACCEPT_VERSION:-3.5}
+      LIANLIAN_PRIVATE_KEY_FILE: /run/secrets/lianlian-private-pkcs8.pem
+      LIANLIAN_PUBLIC_KEY_FILE: /run/secrets/lianlian-global-public.pem
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./backend/public/uploads:/app/backend/public/uploads
+      - /etc/chacha/secrets:/run/secrets:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     networks: [chacha]
   mysql:
     image: mysql:8.4
     container_name: chacha-mysql
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in GitHub Actions environment}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in GitHub Actions environment}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in GitHub Actions environment}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in GitHub Actions environment}
     volumes:
       - mysql_data:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
@@ -26,14 +59,28 @@ services:
       - ./db/005_checkout_payments.sql:/docker-entrypoint-initdb.d/005-checkout-payments.sql:ro
       - ./db/006_lianlian_only.sql:/docker-entrypoint-initdb.d/006-lianlian-only.sql:ro
       - ./db/007_marketing_storefront.sql:/docker-entrypoint-initdb.d/007-marketing-storefront.sql:ro
+      - ./db/008_customer_accounts_and_coupons.sql:/docker-entrypoint-initdb.d/008-customer-accounts.sql:ro
+      - ./db/009_storefront_cart_wishlist.sql:/docker-entrypoint-initdb.d/009-wishlist.sql:ro
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$(MYSQL_ROOT_PASSWORD) --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
     networks: [chacha]
   redis:
     image: redis:7-alpine
     container_name: chacha-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
-    volumes: ["redis_data:/data"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
     networks: [chacha]
 volumes:
   mysql_data:
