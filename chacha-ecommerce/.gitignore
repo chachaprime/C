@@ -1,0 +1,15 @@
+# Runtime configuration and secrets
+.env
+.env.*
+!.env.example
+secrets/*.pem
+secrets/*.key
+secrets/*.p12
+secrets/*.pfx
+
+# Runtime uploads and local dependencies
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+node_modules/
+npm-debug.log*
+.DS_Store
