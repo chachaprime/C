@@ -63,7 +63,7 @@ services:
       - ./db/009_storefront_cart_wishlist.sql:/docker-entrypoint-initdb.d/009-wishlist.sql:ro
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$(MYSQL_ROOT_PASSWORD) --silent"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
       timeout: 5s
       retries: 15
