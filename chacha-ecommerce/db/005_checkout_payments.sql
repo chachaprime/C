@@ -1,9 +1,10 @@
 -- CHACHA checkout and payment foundation (MySQL 8+). Apply after 004_order_operations.sql.
+-- This script is run once by the MySQL container on first database initialization.
 ALTER TABLE orders
-  ADD COLUMN IF NOT EXISTS payment_method ENUM('lianlian','cod') NULL,
-  ADD COLUMN IF NOT EXISTS payment_status ENUM('unpaid','pending','paid','failed','refunded') NOT NULL DEFAULT 'unpaid';
+  ADD COLUMN payment_method ENUM('lianlian','cod') NULL,
+  ADD COLUMN payment_status ENUM('unpaid','pending','paid','failed','refunded') NOT NULL DEFAULT 'unpaid';
 ALTER TABLE order_items
-  ADD COLUMN IF NOT EXISTS variant_id BIGINT UNSIGNED NULL,
+  ADD COLUMN variant_id BIGINT UNSIGNED NULL,
   ADD CONSTRAINT fk_order_items_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS payment_transactions (
  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
