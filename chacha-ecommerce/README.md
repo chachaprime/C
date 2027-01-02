@@ -180,3 +180,51 @@ If migration 006 has not been applied yet, apply it before 007. Do not rerun alr
 - New pages: `/cart.html` and `/wishlist.html`; product details are at `/product.html?slug=<product-slug>`.
 - Apply migration after v0.10: `mysql -u "$MYSQL_USER" -p "$MYSQL_DATABASE" < db/009_storefront_cart_wishlist.sql`.
 - The cart is intentionally browser-local in this version. Server-side stock and price remain authoritative at checkout.
+
+
+## Hostinger KVM 1 deployment and automatic updates
+
+The production VPS is Ubuntu 24.04 on Hostinger KVM. This repository uses SSH-based GitHub Actions deployment rather than the Hostinger Docker Manager API because the currently installed Ubuntu image reports that Docker Manager is unsupported. Docker Engine and the Compose plugin are installed directly on Ubuntu.
+
+### First-time VPS setup (run once as root in PuTTY)
+
+After confirming the VPS is running and you are logged in as root, run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/chachaprime/chacha/main/chacha-ecommerce/scripts/vps-bootstrap-ubuntu24.sh -o /root/chacha-bootstrap.sh
+bash /root/chacha-bootstrap.sh
+```
+
+The bootstrap script installs Docker Engine, Docker Compose, Git, Nginx and Certbot; creates the restricted-purpose `chacha-deploy` account; clones this public repository to `/opt/chacha/repo`; creates generated database/JWT secrets in `/etc/chacha/chacha.env`; configures an Nginx reverse proxy; and starts the initial Compose project. It does not delete Docker volumes. Keep `/etc/chacha/chacha.env` and `/etc/chacha/secrets` outside Git.
+
+At the end, the script prints a one-time SSH private key. Copy it directly from PuTTY into the GitHub Actions secret `VPS_PRIVATE_KEY`; do not send it in chat. The matching public key is installed for `chacha-deploy`, and the temporary private-key file is deleted from the VPS.
+
+### GitHub Actions settings
+
+In repository Settings → Secrets and variables → Actions, create these repository secrets:
+
+- `VPS_HOST` — the VPS IPv4 address shown in Hostinger.
+- `VPS_USER` — `chacha-deploy`.
+- `VPS_PRIVATE_KEY` — the complete private key printed once by the bootstrap script.
+
+Optional variable: `VPS_PORT` = `22`.
+
+The workflow `.github/workflows/deploy.yml` runs source checks and the LianLian adapter tests on every push to `main`. When the three SSH secrets exist, it connects to the VPS and runs `scripts/deploy-vps.sh`, which fetches the latest `main`, validates Compose configuration, rebuilds/restarts the containers and checks `/api/health`. Until those secrets exist, tests still run and deployment is intentionally skipped.
+
+### Runtime configuration
+
+The bootstrap script generates strong MySQL and JWT secrets in `/etc/chacha/chacha.env`. Configure SMTP values there when ready. Payment remains in LianLian sandbox mode with merchant status pending. Do not switch to production until LianLian approval and verified merchant keys are in place. Put the PKCS#8 merchant private key and LianLian public key under `/etc/chacha/secrets/` with restrictive permissions; never commit them.
+
+### Domain and TLS
+
+Point the apex and `www` DNS A records to the VPS IPv4 address. After DNS resolves to this server, run:
+
+```bash
+certbot --nginx -d chachaprime.com -d www.chachaprime.com --redirect
+```
+
+The Nginx site proxies HTTPS traffic to the app bound only to `127.0.0.1:3000`. MySQL and Redis are not published to the public network.
+
+### Database safety
+
+MySQL data persists in the named Docker volume `mysql_data`; Redis data persists in `redis_data`; product uploads persist in the bind-mounted `backend/public/uploads` folder. Never run `docker compose down -v` on production. MySQL initialization migrations 001–009 are mounted for a fresh data volume. MySQL only runs its initialization directory when the data directory is empty; existing databases need reviewed, one-time migration execution rather than re-running initialization scripts.
