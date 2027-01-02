@@ -13,7 +13,7 @@ export function middleware(request: NextRequest) {
   if (!portalHosts.has(subdomain)) return NextResponse.next();
 
   const pathname = request.nextUrl.pathname;
-  if (pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname.includes(".")) {
+  if (pathname.startsWith("/_next") || pathname.startsWith("/api") || pathname.includes(".") || ["/login","/register","/verify-email","/apply","/my-applications"].some(route => pathname === route || pathname.startsWith(route + "/"))) {
     return NextResponse.next();
   }
 
