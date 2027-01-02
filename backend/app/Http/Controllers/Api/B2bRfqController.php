@@ -94,10 +94,14 @@ class B2bRfqController extends Controller
         } else {
             $this->ensureSupplier($business);
         }
-        return response()->json($rfq->load([
-            'buyer:id,name', 'items', 'quotes.supplier:id,name',
-            'messages.senderBusiness:id,name',
-        ]));
+        $isBuyer = (int) $rfq->buyer_business_id === (int) $business->id;
+        $rfq->load(['buyer:id,name', 'items']);
+        $rfq->setRelation('quotes', $rfq->quotes()
+            ->when(! $isBuyer, fn ($query) => $query->where('supplier_business_id', $business->id))
+            ->with('supplier:id,name')->get());
+        $rfq->setRelation('messages', $rfq->messages()
+            ->with('senderBusiness:id,name')->orderBy('created_at')->get());
+        return response()->json($rfq);
     }
 
     public function submitQuote(Request $request, Business $business, B2bRfq $rfq): JsonResponse
