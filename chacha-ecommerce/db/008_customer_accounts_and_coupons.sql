@@ -1,9 +1,10 @@
 -- CHACHA v0.10: customer account order discounts and coupon redemption ledger (MySQL 8+).
+-- This script is run once by the MySQL container on first database initialization.
 ALTER TABLE orders
-  ADD COLUMN IF NOT EXISTS discount_total DECIMAL(12,2) NOT NULL DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS coupon_id BIGINT UNSIGNED NULL;
+  ADD COLUMN discount_total DECIMAL(12,2) NOT NULL DEFAULT 0,
+  ADD COLUMN coupon_id BIGINT UNSIGNED NULL;
 ALTER TABLE customer_addresses
-  ADD COLUMN IF NOT EXISTS country VARCHAR(100) NULL AFTER country_code;
+  ADD COLUMN country VARCHAR(100) NULL AFTER country_code;
 ALTER TABLE orders
   ADD CONSTRAINT fk_orders_coupon FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS coupon_redemptions (
