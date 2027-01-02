@@ -16,6 +16,7 @@ const lianlianGlobal = require('./lianlian-global');
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) throw new Error('JWT_SECRET must be set to a random value of at least 32 characters.');
 const app = express();
+app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({ origin: process.env.APP_URL || false }));
 app.use(express.json({ limit: '1mb' }));
