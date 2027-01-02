@@ -106,8 +106,10 @@ class B2bRfqController extends Controller
         $rfq->setRelation('quotes', $rfq->quotes()
             ->when(! $isBuyer, fn ($query) => $query->where('supplier_business_id', $business->id))
             ->with('supplier:id,name')->get());
-        $rfq->setRelation('messages', $rfq->messages()
-            ->with('senderBusiness:id,name')->orderBy('created_at')->get());
+        $canReadNegotiation = $isBuyer || $rfq->quotes()->where('supplier_business_id', $business->id)->exists();
+        $rfq->setRelation('messages', $canReadNegotiation
+            ? $rfq->messages()->with('senderBusiness:id,name')->orderBy('created_at')->get()
+            : collect());
         return response()->json($rfq);
     }
 
