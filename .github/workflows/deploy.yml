@@ -1,9 +1,8 @@
-name: CHACHA CI and Hostinger VPS Deploy
+name: CHACHA CI and VPS Auto Deploy
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,48 +17,38 @@ jobs:
     name: Validate CHACHA source
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v5
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install application dependencies
+      - name: Install dependencies
         working-directory: chacha-ecommerce
         run: npm install --package-lock=false
-
-      - name: Check server and payment adapter syntax
+      - name: Check JavaScript syntax
         working-directory: chacha-ecommerce
         run: |
           node --check backend/src/server.js
           node --check backend/src/lianlian-global.js
-
       - name: Run LianLian adapter tests
         working-directory: chacha-ecommerce
         run: npm run test:lianlian
 
   deploy:
-    name: Deploy to Hostinger VPS
+    name: Deploy to Hostinger VPS over SSH
     needs: test
     runs-on: ubuntu-latest
     steps:
-      - name: Check deployment credentials are configured
+      - name: Check VPS SSH secrets
         id: gate
         env:
-          HOSTINGER_API_KEY: ${{ secrets.HOSTINGER_API_KEY }}
-          HOSTINGER_VM_ID: ${{ vars.HOSTINGER_VM_ID }}
-          MYSQL_DATABASE: ${{ secrets.MYSQL_DATABASE }}
-          MYSQL_USER: ${{ secrets.MYSQL_USER }}
-          MYSQL_PASSWORD: ${{ secrets.MYSQL_PASSWORD }}
-          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PRIVATE_KEY: ${{ secrets.VPS_PRIVATE_KEY }}
         run: |
           missing=0
-          for name in HOSTINGER_API_KEY HOSTINGER_VM_ID MYSQL_DATABASE MYSQL_USER MYSQL_PASSWORD MYSQL_ROOT_PASSWORD JWT_SECRET; do
+          for name in VPS_HOST VPS_USER VPS_PRIVATE_KEY; do
             if [ -z "${!name}" ]; then
-              echo "::warning::Missing GitHub Actions secret/variable: $name"
+              echo "::warning::Missing GitHub Actions secret: $name"
               missing=1
             fi
           done
@@ -67,37 +56,17 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::CI passed; deployment skipped until required GitHub Actions secrets and variables are added."
+            echo "::notice::Tests passed; VPS deployment will start after VPS SSH secrets are added."
           fi
 
-      - name: Deploy CHACHA Docker Compose project
+      - name: Deploy latest main to VPS
         if: steps.gate.outputs.ready == 'true'
-        uses: hostinger/deploy-on-vps@v2
+        uses: appleboy/ssh-action@v1.2.0
         with:
-          api-key: ${{ secrets.HOSTINGER_API_KEY }}
-          virtual-machine: ${{ vars.HOSTINGER_VM_ID }}
-          project-name: chacha
-          docker-compose-path: chacha-ecommerce/docker-compose.yml
-          environment-variables: |
-            NODE_ENV=production
-            PORT=3000
-            APP_URL=https://chachaprime.com
-            JWT_SECRET=${{ secrets.JWT_SECRET }}
-            MYSQL_DATABASE=${{ secrets.MYSQL_DATABASE }}
-            MYSQL_USER=${{ secrets.MYSQL_USER }}
-            MYSQL_PASSWORD=${{ secrets.MYSQL_PASSWORD }}
-            MYSQL_ROOT_PASSWORD=${{ secrets.MYSQL_ROOT_PASSWORD }}
-            STORE_CURRENCY=${{ vars.STORE_CURRENCY || 'USD' }}
-            MAIL_FROM=no-reply@chachaprime.com
-            OTP_TTL_MINUTES=10
-            SMTP_HOST=${{ secrets.SMTP_HOST }}
-            SMTP_PORT=${{ vars.SMTP_PORT || '587' }}
-            SMTP_SECURE=${{ vars.SMTP_SECURE || 'false' }}
-            SMTP_USER=${{ secrets.SMTP_USER }}
-            SMTP_PASSWORD=${{ secrets.SMTP_PASSWORD }}
-            LIANLIAN_MODE=sandbox
-            LIANLIAN_MERCHANT_STATUS=pending
-            LIANLIAN_MERCHANT_ID=${{ secrets.LIANLIAN_MERCHANT_ID }}
-            LIANLIAN_MERCHANT_COUNTRY=${{ vars.LIANLIAN_MERCHANT_COUNTRY }}
-            LIANLIAN_TIMEZONE=Asia/Shanghai
-            LIANLIAN_ACCEPT_VERSION=3.5
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_PRIVATE_KEY }}
+          port: ${{ secrets.VPS_PORT || '22' }}
+          command_timeout: 20m
+          script: |
+            bash /opt/chacha/repo/chacha-ecommerce/scripts/deploy-vps.sh
